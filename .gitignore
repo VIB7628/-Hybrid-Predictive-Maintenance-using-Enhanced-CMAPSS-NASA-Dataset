@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+.DS_Store
+data/
+prepared/
+*.zip
+train_FD*.txt
+test_FD*.txt
+RUL_FD*.txt

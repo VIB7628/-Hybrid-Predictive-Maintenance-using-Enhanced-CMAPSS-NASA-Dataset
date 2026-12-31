@@ -1,47 +1,52 @@
-[README(1)[1].md](https://github.com/user-attachments/files/22213757/README.1.1.md)
-# CMAPSS Degradation Stage Prediction
+# Hybrid Predictive Maintenance with NASA C-MAPSS
 
-This project addresses the problem of predictive maintenance by identifying degradation stages in jet engines using the CMAPSS dataset. The work is divided into four distinct phases including clustering, feature extraction, survival modeling, and classification.
+Can a classifier recognize patterns of engine wear from sensor readings? This team project groups simulated turbofan operating cycles into five stages, compares classifiers against those stage labels and explores how a maintenance alert might work.
 
-## 📁 Dataset
-We use the CMAPSS dataset, which consists of multivariate time-series sensor data from simulated jet engines. It includes four subsets (FD001, FD002, FD003, FD004), each with different operating conditions and failure modes.
+**Project status** — The [original notebook](Proj_Final%20%281%29.ipynb) contains saved experiment outputs. The labels come from clustering. Classification scores measure agreement with those labels, and do not establish how accurately the model predicts remaining useful life (RUL).
 
-## 🧰 Tools & Libraries
-- Python (NumPy, pandas)
-- scikit-learn
-- XGBoost
-- scikit-survival
-- UMAP, t-SNE
-- Matplotlib, Seaborn
+## Workflow
 
-## 🔄 Project Phases
+```mermaid
+flowchart TD
+    A[FD001 + FD003] --> C[Rolling sensor features]
+    B[FD002 + FD004] --> C
+    C --> D[Split by engine and scale]
+    D --> E[PCA and MiniBatch K-Means]
+    E --> F[Five inferred stages]
+    F --> G[Stage classification]
+    F --> H[Exploratory regression]
+```
 
-### Phase 1: Clustering for Degradation Stages
-- Feature extraction from sensor data (e.g., rolling means, standard deviations).
-- PCA for dimensionality reduction.
-- MiniBatchKMeans for unsupervised clustering.
-- Visualized clusters using UMAP and t-SNE to validate degradation stage separation.
+| Notebook section | What to look for |
+| --- | --- |
+| Feature engineering | Five-cycle rolling means, standard deviations and changes between cycles |
+| Phase 1 | Cluster assignments and two-dimensional projections using t-SNE or UMAP |
+| Phase 2 | Random forest, logistic regression, SVM and XGBoost comparisons on the first subset group, with class-level metrics and confusion matrices |
+| Phase 3 | Random forest regression, ridge regression and SVR on a stage-transition proxy |
+| Phase 4 | Example alert calculations and a simulated risk plot |
 
-### Phase 2: Cycle Life Grouping
-- RUL-based cycle binning using thresholds.
-- Histograms and visualizations to understand engine life distribution across clusters.
-- Helped define risk levels by cycle progression.
+## Prepare the data
 
-### Phase 3: Survival Modeling
-- Applied survival analysis using `scikit-survival`.
-- Trained survival models (e.g., CoxPH) for each degradation stage cluster.
-- Calculated survival curves to estimate failure risk over time.
+Obtain the NASA C-MAPSS turbofan degradation dataset and extract the eight files into `data/` at the repository root. Use `train_FD001.txt` through `train_FD004.txt` and the corresponding `test_FD001.txt` through `test_FD004.txt`. The dataset is external.
 
-### Phase 4: Classification of Degradation Stages
-- Framed degradation stage prediction as a supervised classification task.
-- Used XGBoost classifier on the clustered labels.
-- Achieved high accuracy in classifying the current stage of engine degradation.
+Use Python 3.11 in a fresh environment. Run these commands from the repository root.
 
-## Team Contributions
+```bash
+python -m pip install -r requirements.txt
+python validate_dataset.py data --prepare prepared
+python -m jupyterlab
+```
 
-This project was a collaborative effort. All team members contributed equally across all phases of the work, including:
+The [input checker](validate_dataset.py) checks numeric values, positive engine IDs and consecutive cycles beginning at one. It accepts 26 columns (engine, cycle, three operating settings and 21 sensors) or the notebook's 23-column layout. The optional preparation step writes a **new directory** with the settings removed and engine IDs offset across subsets so rolling windows do not mix different engines. Original files remain unchanged.
 
-- Data preprocessing and feature engineering
-- Algorithm implementation and model training
-- Visualization and interpretation of results
-- Documentation and report writing
+Open the notebook in JupyterLab. Run `%cd prepared` in a new first cell, skip the two inline package installation commands and execute the imports and remaining cells in order. To validate only, use `python validate_dataset.py data`.
+
+## Interpreting the results
+
+- The original regression target records a row position when the next stage increases and zero otherwise. For a true RUL experiment, derive training targets from each engine's final cycle and evaluate against the official held-out RUL labels.
+- The final alert uses example inputs and the plotted scores are random. Neither provides a calibrated probability of failure.
+- The input checker was exercised on synthetic files. Training has not been repeated with the prepared data, so the original notebook outputs may differ on rerun.
+
+## Team contributions
+
+The team shared preprocessing, feature engineering, model training, visualization, interpretation and reporting. The [original project notes](README%281%29%5B1%5D.md) are retained for background.
